@@ -1,0 +1,65 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <AssemblyName>CivilianEnginePower</AssemblyName>
+    <RootNamespace>CivilianEnginePowerMod</RootNamespace>
+    <LangVersion>7.3</LangVersion>
+    <Platforms>AnyCPU</Platforms>
+    <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
+    <Version>1.0.0</Version>
+    <Description>Locks civilian shipping line engine power modifier to 50% (Aurora C# 3.3.1)</Description>
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+
+    <!--
+      Path to the folder that contains Aurora.exe, AuroraPatch.exe and 0Harmony.dll.
+      Override on the command line:
+        dotnet build -c Release -p:AuroraRoot="C:\Games\Aurora"
+      If not supplied, assume this project sits two levels inside the Aurora folder,
+      i.e. <Aurora>\Patches\CivilianEnginePower\.
+    -->
+    <AuroraRoot Condition="'$(AuroraRoot)' == ''">$(MSBuildProjectDirectory)\..\..</AuroraRoot>
+  </PropertyGroup>
+
+  <Target Name="CheckAuroraRoot" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('$(AuroraRoot)\Aurora.exe')"
+           Text="Aurora.exe not found under AuroraRoot='$(AuroraRoot)'. Pass the correct folder, e.g. -p:AuroraRoot=&quot;C:\Games\Aurora&quot;" />
+    <Error Condition="!Exists('$(AuroraRoot)\AuroraPatch.exe')"
+           Text="AuroraPatch.exe not found under AuroraRoot='$(AuroraRoot)'. Install AuroraPatch into your Aurora folder first." />
+    <Error Condition="!Exists('$(AuroraRoot)\0Harmony.dll')"
+           Text="0Harmony.dll not found under AuroraRoot='$(AuroraRoot)'. It ships with AuroraPatch and belongs next to AuroraPatch.exe." />
+  </Target>
+
+  <ItemGroup>
+    <!--
+      Private=false everywhere: none of these may be copied into the patch output folder.
+      AuroraPatch scans each patch folder for assemblies, and a second copy of 0Harmony.dll
+      or Aurora.exe sitting there would be loaded as a duplicate.
+    -->
+    <Reference Include="Aurora">
+      <HintPath>$(AuroraRoot)\Aurora.exe</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="AuroraPatch">
+      <HintPath>$(AuroraRoot)\AuroraPatch.exe</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="0Harmony">
+      <HintPath>$(AuroraRoot)\0Harmony.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
+  </ItemGroup>
+
+  <Target Name="DeployToPatchesFolder" AfterTargets="Build">
+    <PropertyGroup>
+      <PatchDeployDir>$(AuroraRoot)\Patches\$(AssemblyName)</PatchDeployDir>
+    </PropertyGroup>
+    <MakeDir Directories="$(PatchDeployDir)" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(PatchDeployDir)" />
+    <Message Importance="high" Text="Deployed $(TargetFileName) -> $(PatchDeployDir)" />
+  </Target>
+
+</Project>
